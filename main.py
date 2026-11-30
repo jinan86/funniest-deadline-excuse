@@ -1,22 +1,44 @@
 """Write the funniest deadline excuse to /output/entry.txt.
 
-Deterministic, no network, no files read outside this repo.
+The excuse is assembled from parts so the joke reads as one line,
+but the program stays deterministic: no network, no files read
+outside this repo, no randomness.
 """
 
+from pathlib import Path
 import os
 import sys
 
-LINE = "Sorry, my toddler renamed the file 'poop' and deleted it, and honestly I respect the confidence."
+# Fragments of the excuse, in order. Joined with single spaces.
+PARTS = [
+    "Sorry, my toddler renamed the file",
+    "'poop'",
+    "and deleted it,",
+    "and honestly I respect the confidence.",
+]
 
 
-def main() -> None:
+def build_line() -> str:
+    line = " ".join(part for part in PARTS if part.strip())
+    if not line.strip() or not 1 <= len(line) <= 120:
+        raise ValueError(
+            f"excuse must be one non-blank line of 1-120 chars, got {len(line)}"
+        )
+    return line
+
+
+def write_entry(output_dir: str) -> Path:
+    path = Path(output_dir) / "entry.txt"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(build_line(), encoding="utf-8", newline="\n")
+    return path
+
+
+def main() -> int:
     output_dir = os.environ.get("OUTPUT_DIR", "/output")
-    os.makedirs(output_dir, exist_ok=True)
-    path = os.path.join(output_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(LINE)
+    write_entry(output_dir)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
-    sys.exit(0)
+    sys.exit(main())
